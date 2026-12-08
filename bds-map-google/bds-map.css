@@ -1,0 +1,487 @@
+/**
+ * BDS Map (Google Maps) – giao diện bản đồ + danh sách.
+ */
+
+.bdsg-wrap {
+  --bdsg-pin: #0f4c5c;        /* màu thẻ giá */
+  --bdsg-active: #d9480f;     /* thẻ đang chọn / giá trong popup */
+  --bdsg-cluster: #1d4ed8;    /* bong bóng gom cụm */
+  --bdsg-ink: #14232b;
+  --bdsg-muted: #5d6b73;
+  --bdsg-line: #e3e8eb;
+  position: relative;
+  width: 100%;
+}
+
+/* Tràn hết chiều ngang màn hình, thoát khỏi container của theme */
+.bdsg-wrap--full {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+/* ---------- Bố cục: danh sách trái + bản đồ phải ---------- */
+.bdsg {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 480px;
+  background: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--bdsg-ink);
+}
+.bdsg *,
+.bdsg *::before,
+.bdsg *::after {
+  box-sizing: border-box;
+}
+
+.bdsg__list {
+  display: flex;
+  flex: 0 0 clamp(320px, 30vw, 440px);
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--bdsg-line);
+  background: #fff;
+}
+.bdsg-list__head {
+  flex: 0 0 auto;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--bdsg-line);
+  font-size: 14px;
+  color: var(--bdsg-muted);
+}
+.bdsg-list__head strong {
+  color: var(--bdsg-ink);
+  font-size: 16px;
+}
+.bdsg-list__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 10px 12px 16px;
+  overscroll-behavior: contain;
+}
+.bdsg-list__empty {
+  margin: 24px 8px;
+  color: var(--bdsg-muted);
+  font-size: 14px;
+}
+
+.bdsg__map {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: #e9ecee;
+}
+
+/* ---------- Thẻ trong danh sách ---------- */
+.bdsg-item {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 8px;
+  border: 1px solid var(--bdsg-line);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.bdsg-item:hover,
+.bdsg-item.is-active {
+  border-color: var(--bdsg-pin);
+  box-shadow: 0 2px 10px rgba(10, 30, 40, 0.14);
+}
+.bdsg-item__thumb {
+  position: relative;
+  flex: 0 0 112px;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #dfe5e8;
+}
+.bdsg-item__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  max-width: none;
+}
+.bdsg-item__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.bdsg-item__title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--bdsg-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.bdsg-item__title:hover {
+  text-decoration: underline;
+}
+.bdsg-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 13px;
+  color: var(--bdsg-muted);
+}
+.bdsg-item__price {
+  color: var(--bdsg-active);
+  font-size: 15px;
+  font-weight: 800;
+}
+.bdsg-item__dist {
+  color: var(--bdsg-pin);
+  font-weight: 600;
+}
+
+.bdsg-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #b42318;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---------- Marker thẻ giá (Advanced Marker neo ở đáy-giữa nội dung) ---------- */
+.bdsg-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  transition: transform 0.15s ease;
+}
+.bdsg-pin__tag {
+  padding: 6px 11px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--bdsg-pin);
+  color: #fff;
+  font: 700 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(10, 30, 40, 0.35);
+  transition: background-color 0.15s ease;
+}
+.bdsg-pin::after {
+  content: "";
+  width: 0;
+  height: 0;
+  margin-top: -1px;
+  border: 6px solid transparent;
+  border-top-color: var(--bdsg-pin);
+  border-bottom: 0;
+  transition: border-top-color 0.15s ease;
+}
+.bdsg-pin:hover,
+.bdsg-pin.is-hover {
+  transform: scale(1.1);
+}
+.bdsg-pin.is-active {
+  transform: scale(1.12);
+}
+.bdsg-pin.is-active .bdsg-pin__tag {
+  background: var(--bdsg-active);
+}
+.bdsg-pin.is-active::after {
+  border-top-color: var(--bdsg-active);
+}
+.bdsg-pin.is-sold .bdsg-pin__tag {
+  background: #7b868c;
+  text-decoration: line-through;
+}
+.bdsg-pin.is-sold::after {
+  border-top-color: #7b868c;
+}
+.bdsg-pin.is-sold.is-active .bdsg-pin__tag {
+  background: var(--bdsg-active);
+}
+.bdsg-pin.is-sold.is-active::after {
+  border-top-color: var(--bdsg-active);
+}
+
+/* ---------- Bong bóng gom cụm "N tin" ---------- */
+.bdsg-cluster {
+  padding: 8px 13px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--bdsg-cluster);
+  color: #fff;
+  font: 700 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(10, 30, 40, 0.4);
+  cursor: pointer;
+}
+
+/* ---------- Vị trí người dùng ---------- */
+.bdsg-me {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1a73e8;
+  box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.5), 0 1px 4px rgba(0, 0, 0, 0.4);
+  animation: bdsg-pulse 2s infinite;
+}
+@keyframes bdsg-pulse {
+  70% { box-shadow: 0 0 0 16px rgba(26, 115, 232, 0), 0 1px 4px rgba(0, 0, 0, 0.4); }
+  100% { box-shadow: 0 0 0 0 rgba(26, 115, 232, 0), 0 1px 4px rgba(0, 0, 0, 0.4); }
+}
+
+.bdsg-locbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 0 10px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--bdsg-ink);
+  font: 600 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.bdsg-locbtn svg {
+  flex: 0 0 auto;
+}
+.bdsg-locbtn.is-active {
+  color: #1a73e8; /* đã có vị trí của bạn */
+}
+.bdsg-locbtn:hover {
+  background: #f1f4f5;
+}
+.bdsg-locbtn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ---------- InfoWindow (popup) ---------- */
+.bdsg .gm-style .gm-style-iw-c {
+  padding: 0 !important;
+  border-radius: 10px;
+}
+.bdsg .gm-style .gm-style-iw-d {
+  overflow: hidden !important;
+  max-height: none !important;
+}
+
+.bdsg-card {
+  position: relative;
+  width: 260px;
+  max-width: 100%;
+  line-height: 1.4;
+}
+.bdsg-card__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--bdsg-ink);
+  font: 400 20px/26px Arial, sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+.bdsg-card__thumb {
+  position: relative;
+  display: block;
+  background: #dfe5e8;
+}
+.bdsg-card__thumb img {
+  display: block;
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  max-width: none;
+}
+.bdsg-card__thumb.is-empty {
+  height: 80px;
+}
+.bdsg-card__body {
+  padding: 12px 14px 14px;
+}
+.bdsg-card__title {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--bdsg-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.bdsg-card__title:hover {
+  text-decoration: underline;
+}
+.bdsg-card__meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.bdsg-card__meta dt {
+  margin: 0;
+  color: var(--bdsg-muted);
+}
+.bdsg-card__meta dd {
+  margin: 0;
+  font-weight: 600;
+}
+.bdsg-card__meta .bdsg-card__price {
+  color: var(--bdsg-active);
+  font-size: 15px;
+  font-weight: 800;
+}
+.bdsg-card__cta {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--bdsg-pin);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.bdsg-card__cta:hover,
+.bdsg-card__cta:focus-visible {
+  background: var(--bdsg-ink);
+}
+
+/* ---------- Trạng thái & thông báo ---------- */
+.bdsg__status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 20;
+  max-width: 80%;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--bdsg-ink);
+  font-size: 14px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 12px rgba(10, 30, 40, 0.25);
+}
+.bdsg__status.is-error {
+  color: #b42318;
+}
+.bdsg__note {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 20;
+  max-width: 90%;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(20, 35, 43, 0.92);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.bdsg__note[hidden] {
+  display: none;
+}
+
+/* ---------- Di động: bản đồ ở trên, danh sách ở dưới ---------- */
+@media (max-width: 768px) {
+  .bdsg {
+    flex-direction: column;
+    height: auto !important;
+  }
+  .bdsg__map {
+    order: 1;
+    flex: 0 0 auto;
+    height: 62vh;
+    min-height: 340px;
+  }
+  .bdsg__list {
+    order: 2;
+    flex: 0 0 auto;
+    border-right: 0;
+    border-top: 1px solid var(--bdsg-line);
+  }
+  .bdsg-list__body {
+    max-height: none;
+    overflow: visible;
+  }
+  .bdsg-pin__tag {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bdsg-pin,
+  .bdsg-pin__tag,
+  .bdsg-pin::after,
+  .bdsg-me {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---------- Nút chuyển nền: Vệ tinh | Bản đồ ---------- */
+.bdsg-basetoggle {
+  display: flex;
+  gap: 2px;
+  margin: 10px 10px 0 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.bdsg-basetoggle button {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--bdsg-ink);
+  font: 600 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+}
+.bdsg-basetoggle button:hover {
+  background: #eef2f4;
+}
+.bdsg-basetoggle button[aria-pressed="true"] {
+  background: var(--bdsg-pin);
+  color: #fff;
+}
+.bdsg-basetoggle button:focus-visible {
+  outline: 2px solid var(--bdsg-cluster);
+  outline-offset: 1px;
+}
+
+/* Trên ảnh vệ tinh: tăng nhẹ bóng đổ của thẻ giá cho dễ đọc. */
+.bdsg.is-satellite .bdsg-pin__tag,
+.bdsg.is-satellite .bdsg-cluster {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 768px) {
+  /* tránh thông báo ở giữa đè lên nút chuyển nền */
+  .bdsg__note {
+    top: 56px;
+  }
+}
+
